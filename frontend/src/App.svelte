@@ -36,7 +36,10 @@
   onMount(() => {
     reload()
     pollSync()
-    api.settings().then((s) => applyTheme(s.theme, s.accent)).catch(() => {})
+    api.settings().then((s) => {
+      applyTheme(s.theme, s.accent)
+      app.dayStartHour = s.day_start_hour
+    }).catch(() => {})
     // Zustand des Google-Abgleichs alle 10 Sekunden abfragen (S-10)
     const syncTimer = setInterval(pollSync, 10_000)
     // Jede Minute neu laden: So greift der Tageswechsel (R-9), solange die App läuft.
@@ -120,14 +123,19 @@
 </div>
 
 <style>
-  .shell { max-width: 1760px; margin: 0 auto; padding: 16px 32px 48px; }
+  .shell { max-width: 1760px; margin: 0 auto; padding: 10px 32px 24px; }
   @media (max-width: 640px) { .shell { padding: 12px 16px 96px; } }
-  nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 24px; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 14px; }
   .brand { font-weight: 700; margin-right: 16px; }
   .spacer { flex: 1; }
   .syncdot { padding: 6px 10px; display: flex; }
   .help { font-size: 1.1rem; color: var(--muted); }
-  .quick { margin-bottom: 24px; }
+  /* Schnellerfassung schwebt über dem Inhalt und schiebt nichts nach unten (v0.11) */
+  .quick {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 15;
+    width: min(960px, calc(100vw - 32px)); max-height: calc(100vh - 80px); overflow-y: auto;
+    border-radius: 20px; box-shadow: 0 12px 40px var(--shadow);
+  }
   .banner {
     position: fixed; left: 12px; right: 12px; top: 12px; margin: 0 auto; z-index: 30;
     width: fit-content; max-width: 560px; padding: 12px 18px; border-radius: 14px;

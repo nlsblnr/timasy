@@ -15,6 +15,7 @@ export const app = $state({
   pendingDelete: null,    // { taskId, title } während der Rückgängig-Frist
   sync: null,             // Zustand des Google-Abgleichs (S-10)
   serverDown: false,      // Backend nicht erreichbar (Fehlerzustand)
+  dayStartHour: 7,        // Zeitachse beginnt um (Einstellung, v0.11)
   helpOpen: false,        // Übersicht der Tastenkürzel offen?
   selectedId: null,       // per Tastatur gewählter Eintrag in Heute (UX-4)
 })

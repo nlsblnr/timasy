@@ -47,7 +47,7 @@
 }} />
 
 {#if data}
-  <header>
+  <header class="bar">
     <div class="nav">
       <button class="icon" onclick={() => (app.date = addDays(data.week_start, -7))}
               title="Vorherige Woche" aria-label="Vorherige Woche">‹</button>
@@ -59,7 +59,7 @@
     </div>
     <h1>KW {isoWeek(data.week_start)} <span class="range">· {formatShort(data.days[0])} – {formatShort(data.days[6])}</span></h1>
     <div class="progress">
-      <ProgressBar label="Wochenfortschritt Pflicht" prominent done={data.progress.must_done}
+      <ProgressBar label="Pflicht" prominent done={data.progress.must_done}
                    total={data.progress.must_total} ratio={data.progress.must_ratio} />
       <ProgressBar label="Gesamt" done={data.progress.all_done}
                    total={data.progress.all_total} ratio={data.progress.all_ratio} />
@@ -68,7 +68,6 @@
 
   <div class="layout">
     <aside>
-      <p class="hint">Auf einen Tag ziehen: zuweisen. Auf eine Uhrzeit ziehen: einplanen.</p>
       <h2>Woche · Pflicht</h2>
       {#if weekMust.length}<ul>{#each weekMust as entry (entry.id)}<EntryItem {entry} />{/each}</ul>
       {:else}<p class="empty">Keine.</p>{/if}
@@ -78,26 +77,30 @@
       <h2>Nicht eingeplant</h2>
       {#if unplanned.length}<ul>{#each unplanned as entry (entry.id)}<EntryItem {entry} />{/each}</ul>
       {:else}<p class="empty">Alle Tages-Einträge sind eingeplant.</p>{/if}
+      <p class="hint">Auf einen Tag ziehen: zuweisen. Auf eine Uhrzeit ziehen: einplanen.</p>
     </aside>
 
     <section class="grid">
-      <TimeGrid days={data.days} today={data.today} {entries} events={data.events} height="calc(100vh - 250px)" />
+      <TimeGrid days={data.days} today={data.today} {entries} events={data.events}
+                startHour={app.dayStartHour} height="calc(100vh - 175px)" />
     </section>
   </div>
 {/if}
 
 <style>
-  header { display: grid; gap: 6px; margin-bottom: 12px; }
+  /* Eine Zeile: Pfeile, Titel, Fortschritt (v0.11: weniger Höhe) */
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 10px; }
   .nav { display: flex; gap: 4px; }
-  h1 { margin: 0; font-size: 1.6rem; font-weight: 600; }
+  h1 { margin: 0; font-size: 1.4rem; font-weight: 600; white-space: nowrap; }
   .range { color: var(--muted); font-weight: 400; font-size: 1.1rem; }
-  .progress { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: end; }
+  .progress { flex: 1 1 320px; display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: end; }
   .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; }
   @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
-  aside { max-height: calc(100vh - 200px); overflow-y: auto; padding-right: 8px; }
+  aside { max-height: calc(100vh - 140px); overflow-y: auto; padding-right: 8px; }
   h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em;
-       color: var(--muted); margin: 20px 0 4px; font-weight: 600; }
-  .hint { font-size: 0.8rem; color: var(--muted); margin: 0; }
+       color: var(--muted); margin: 16px 0 4px; font-weight: 600; }
+  aside h2:first-child { margin-top: 0; }
+  .hint { font-size: 0.8rem; color: var(--muted); margin: 20px 0 0; }
   ul { padding: 0; margin: 0; }
   .empty { color: var(--muted); font-size: 0.85rem; margin: 4px 0; }
   /* In der schmalen Seitenleiste Einträge kompakter darstellen */

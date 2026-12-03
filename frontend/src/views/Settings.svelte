@@ -19,6 +19,7 @@
     try {
       settings = await api.saveSettings(change)
       applyTheme(settings.theme, settings.accent)
+      app.dayStartHour = settings.day_start_hour
       pollSync()
     } catch (e) {
       showError(e)
@@ -146,6 +147,13 @@
                 onclick={() => save({ theme: value })}>{label}</button>
       {/each}
     </div>
+    <label class="inline daystart">Zeitachse in Heute und Woche beginnt um
+      <select value={settings.day_start_hour}
+              onchange={(e) => save({ day_start_hour: Number(e.target.value) })}>
+        {#each Array(13) as _, h}<option value={h}>{String(h).padStart(2, '0')}:00 Uhr</option>{/each}
+      </select>
+    </label>
+    <p class="sub">Gibt es frühere Blöcke oder Termine, beginnt sie an diesem Tag entsprechend früher.</p>
     <div class="accents" role="radiogroup" aria-label="Akzentfarbe">
       {#each accents as [value, label, color]}
         <button role="radio" aria-checked={settings.accent === value} title={label}
@@ -229,6 +237,7 @@
                              box-shadow: 0 1px 3px var(--shadow); font-weight: 600; }
   .ok { margin: 0; align-self: center; }
   .accents { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .daystart { margin-top: 16px; }
   .swatch-button { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line);
                    color: var(--text); padding: 6px 14px 6px 8px; }
   .swatch-button.active { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }

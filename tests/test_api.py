@@ -221,9 +221,13 @@ def test_local_change_triggers_sync(tmp_path, monkeypatch):
 
 def test_settings_defaults_and_change(client):
     s = client.get("/api/settings").json()
-    assert s == {"theme": "system", "accent": "blue", "sync_interval_minutes": 5}
+    assert s == {"theme": "system", "accent": "blue", "sync_interval_minutes": 5, "day_start_hour": 7}
     r = client.patch("/api/settings", json={"theme": "dark", "sync_interval_minutes": 15})
-    assert r.json() == {"theme": "dark", "accent": "blue", "sync_interval_minutes": 15}
+    assert r.json() == {"theme": "dark", "accent": "blue", "sync_interval_minutes": 15,
+                        "day_start_hour": 7}
+    # v0.11: Zeitachse beginnt um (0 bis 12 Uhr)
+    assert client.patch("/api/settings", json={"day_start_hour": 6}).json()["day_start_hour"] == 6
+    assert client.patch("/api/settings", json={"day_start_hour": 13}).status_code == 422
     assert client.patch("/api/settings", json={"accent": "green"}).json()["accent"] == "green"
     assert client.patch("/api/settings", json={"accent": "neon"}).status_code == 422
     assert client.get("/api/settings").json()["theme"] == "dark"

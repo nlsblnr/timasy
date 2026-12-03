@@ -118,6 +118,7 @@ class SettingsPatch(BaseModel):
     theme: Literal["system", "light", "dark"] | None = None
     accent: Literal["blue", "green", "violet", "orange", "rose"] | None = None   # UX-2 (v0.10)
     sync_interval_minutes: int | None = Field(default=None, ge=1, le=60)
+    day_start_hour: int | None = Field(default=None, ge=0, le=12)   # Zeitachse ab (v0.11)
 
 
 class CalendarPatch(BaseModel):
@@ -152,6 +153,7 @@ def create_app(db_path: Path | str, sync_service: SyncService | None = None,
                 "theme": repo.get_setting(conn, "theme") or "system",
                 "accent": repo.get_setting(conn, "accent") or "blue",
                 "sync_interval_minutes": int(repo.get_setting(conn, "sync_interval_minutes") or 5),
+                "day_start_hour": int(repo.get_setting(conn, "day_start_hour") or 7),
             }
         finally:
             conn.close()
@@ -381,6 +383,8 @@ def create_app(db_path: Path | str, sync_service: SyncService | None = None,
     def patch_settings(body: SettingsPatch, conn: sqlite3.Connection = Depends(get_conn)):
         if body.theme is not None:
             repo.set_setting(conn, "theme", body.theme)
+        if body.day_start_hour is not None:
+            repo.set_setting(conn, "day_start_hour", str(body.day_start_hour))
         if body.accent is not None:
             repo.set_setting(conn, "accent", body.accent)
         if body.sync_interval_minutes is not None:

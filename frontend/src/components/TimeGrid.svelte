@@ -14,7 +14,9 @@
     clamp, formatTime, layoutOverlaps, snap,
   } from '../lib/timegrid.js'
 
-  let { days, today, entries, events = [], showHeader = true, height = '70vh' } = $props()
+  // startHour: Zeitachse beginnt um diese Stunde (Einstellung "Tag beginnt um", v0.11).
+  // Gibt es frühere Blöcke oder Termine, beginnt sie entsprechend früher.
+  let { days, today, entries, events = [], showHeader = true, height = '70vh', startHour = 0 } = $props()
 
   let scroller
   let columnsEl
@@ -44,8 +46,8 @@
     const key = days.join()
     if (key === scrolledFor || !scroller) return
     scrolledFor = key
-    const minute = showsToday ? Math.max(0, untrack(() => nowMinute) - 60) : SCROLL_TO_HOUR * 60
-    scroller.scrollTop = (minute / 60) * HOUR_PX
+    const minute = showsToday ? untrack(() => nowMinute) - 60 : SCROLL_TO_HOUR * 60
+    scroller.scrollTop = Math.max(0, untrack(() => y(minute)))
   })
 
   // Alle Blöcke mit Position; der gerade gezogene Block an seiner neuen Stelle
@@ -65,6 +67,18 @@
     }))
   )
   let allDay = $derived(events.filter((e) => e.all_day))
+
+  // Frühester Block oder Termin der sichtbaren Tage (gespeicherte Zeiten, nicht beim Ziehen)
+  let earliest = $derived(Math.min(
+    DAY_MINUTES,
+    ...entries.filter((e) => e.block && days.includes(e.block.day)).map((e) => e.block.start_minute),
+    ...events.filter((e) => !e.all_day && days.includes(e.day)).map((e) => e.start_minute),
+  ))
+  // Beginn der Zeitachse in Minuten, immer zur vollen Stunde
+  let axisStart = $derived(Math.min(startHour * 60, Math.floor(earliest / 60) * 60))
+  let hours = $derived(Array.from({ length: 24 - axisStart / 60 }, (_, i) => axisStart / 60 + i))
+  // Minute -> Abstand von oben in Pixeln
+  const y = (minute) => ((minute - axisStart) / 60) * HOUR_PX
   let columns = $derived(
     days.map((day) => {
       const items = placed.filter((p) => p.day === day)
@@ -77,7 +91,7 @@
   function pointerPosition(event) {
     const rect = columnsEl.getBoundingClientRect()
     const col = clamp(Math.floor(((event.clientX - rect.left) / rect.width) * days.length), 0, days.length - 1)
-    const minute = ((event.clientY - rect.top) / HOUR_PX) * 60
+    const minute = ((event.clientY - rect.top) / HOUR_PX) * 60 + axisStart
     return { day: days[col], minute }
   }
 
@@ -104,7 +118,7 @@
     const pos = pointerPosition(event)
     if (drag.mode === 'move') {
       const duration = drag.entry.block.end_minute - drag.entry.block.start_minute
-      drag.start = clamp(snap(pos.minute - drag.grab), 0, DAY_MINUTES - duration)
+      drag.start = clamp(snap(pos.minute - drag.grab), axisStart, DAY_MINUTES - duration)
       drag.end = drag.start + duration
       drag.day = pos.day
     } else {
@@ -134,7 +148,7 @@
     if (!event.dataTransfer.types.includes(ENTRY_MIME)) return
     event.preventDefault()
     const pos = pointerPosition(event)
-    dropHint = { day: pos.day, minute: clamp(snap(pos.minute - SNAP), 0, DAY_MINUTES - SNAP) }
+    dropHint = { day: pos.day, minute: clamp(snap(pos.minute - SNAP), axisStart, DAY_MINUTES - SNAP) }
   }
 
   async function onDrop(event) {
@@ -177,7 +191,7 @@
   const weekdayShort = new Intl.DateTimeFormat('de-CH', { weekday: 'short' })
 </script>
 
-<div class="grid" style="--hour: {HOUR_PX}px; --cols: {days.length}">
+<div class="grid" style="--hour: {HOUR_PX}px; --cols: {days.length}; --hours: {hours.length}">
   {#if showHeader}
     <div class="header">
       <div class="gutter"></div>
@@ -208,8 +222,8 @@
   <div class="scroller" bind:this={scroller} style="height: {height}">
     <div class="body">
       <div class="gutter">
-        {#each Array(24) as _, h}
-          <div class="hour-label">{h ? formatTime(h * 60) : ''}</div>
+        {#each hours as h, i}
+          <div class="hour-label" class:first={i === 0}>{h ? formatTime(h * 60) : ''}</div>
         {/each}
       </div>
 
@@ -217,18 +231,18 @@
            ondragover={onDragOver} ondragleave={() => (dropHint = null)} ondrop={onDrop}>
         {#each columns as col (col.day)}
           <div class="column" class:past={col.day < today}>
-            {#if col.day === today}
-              <div class="now" style="top: {(nowMinute / 60) * HOUR_PX}px" title="Jetzt {formatTime(nowMinute)}"></div>
+            {#if col.day === today && nowMinute >= axisStart}
+              <div class="now" style="top: {y(nowMinute)}px" title="Jetzt {formatTime(nowMinute)}"></div>
             {/if}
             {#if dropHint?.day === col.day}
-              <div class="drop-hint" style="top: {(dropHint.minute / 60) * HOUR_PX}px">
+              <div class="drop-hint" style="top: {y(dropHint.minute)}px">
                 {formatTime(dropHint.minute)}
               </div>
             {/if}
             {#each col.evs as ev (ev.id)}
               {@const pos = col.layout.get(ev.id)}
               <div class="event"
-                   style="top: {(ev.start / 60) * HOUR_PX}px;
+                   style="top: {y(ev.start)}px;
                           height: {((ev.end - ev.start) / 60) * HOUR_PX - 2}px;
                           left: {(pos.lane / pos.lanes) * 100}%;
                           width: calc({100 / pos.lanes}% - 4px)"
@@ -246,7 +260,7 @@
                 class:short={item.end - item.start <= 45}
                 class:tall={item.end - item.start >= 90 && pos.lanes === 1}
                 title="{item.entry.title}, {formatTime(item.start)}–{formatTime(item.end)}"
-                style="top: {(item.start / 60) * HOUR_PX}px;
+                style="top: {y(item.start)}px;
                        height: {((item.end - item.start) / 60) * HOUR_PX - 2}px;
                        left: {(pos.lane / pos.lanes) * 100}%;
                        width: calc({100 / pos.lanes}% - 4px)"
@@ -291,9 +305,10 @@
   .scroller { overflow-y: auto; position: relative; }
   .hour-label { height: var(--hour); font-size: 0.7rem; color: var(--muted);
                 transform: translateY(-0.6em); text-align: right; padding-right: 8px; }
+  .hour-label.first { transform: none; }
   .columns {
     display: grid; grid-template-columns: repeat(var(--cols), 1fr); position: relative;
-    height: calc(24 * var(--hour));
+    height: calc(var(--hours) * var(--hour));
     background-image: linear-gradient(var(--line) 1px, transparent 1px);
     background-size: 100% var(--hour);
   }

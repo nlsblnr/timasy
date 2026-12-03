@@ -101,18 +101,18 @@
 {#if data}
   <div class="layout">
     <section class="day">
-      <header>
+      <header class="bar">
         <div class="nav">
           <button class="icon" onclick={() => (app.date = addDays(data.date, -1))}
                   title="Vorheriger Tag" aria-label="Vorheriger Tag">‹</button>
           <button class="icon" onclick={() => (app.date = addDays(data.date, 1))}
                   title="Nächster Tag" aria-label="Nächster Tag">›</button>
-          {#if data.date !== data.today}
-            <button class="text" onclick={() => (app.date = null)}>Heute</button>
-          {/if}
         </div>
-        <p class="relative">{relative ?? ''}</p>
         <h1>{formatLong(data.date)}</h1>
+        {#if relative}<span class="relative">{relative}</span>{/if}
+        {#if data.date !== data.today}
+          <button class="text" onclick={() => (app.date = null)}>Zu heute</button>
+        {/if}
       </header>
 
       <div class="progress">
@@ -168,9 +168,9 @@
     </section>
 
     <aside class="side">
-      <h2>Zeitleiste</h2>
-      <p class="sub">Einträge hierher ziehen, um sie einzuplanen.</p>
-      <TimeGrid days={[data.date]} today={data.today} showHeader={false} height="calc(100vh - 170px)"
+      <h2 title="Einträge hierher ziehen, um sie einzuplanen">Zeitleiste</h2>
+            <TimeGrid days={[data.date]} today={data.today} showHeader={false} height="calc(100vh - 150px)"
+                startHour={app.dayStartHour}
                 events={data.events}
                 entries={data.entries.filter((e) => e.task_id !== app.pendingDelete?.taskId)} />
 
@@ -181,11 +181,13 @@
 <style>
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr); gap: 48px; }
   @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
-  header { display: grid; gap: 2px; margin-bottom: 20px; }
+  /* Eine Zeile: Pfeile, Datum, "Heute" (v0.11: weniger Höhe) */
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 14px; }
   .nav { display: flex; gap: 4px; align-items: center; }
-  .relative { margin: 8px 0 0; color: var(--accent); font-weight: 600; min-height: 1.2em; }
-  h1 { margin: 0; font-size: 2rem; font-weight: 600; }
-  .progress { display: grid; gap: 12px; margin-bottom: 20px; }
+  .relative { color: var(--accent); font-weight: 600; background: var(--accent-soft);
+              padding: 2px 10px; border-radius: 99px; font-size: 0.9rem; }
+  h1 { margin: 0; font-size: 1.6rem; font-weight: 600; }
+  .progress { display: grid; gap: 10px; margin-bottom: 14px; }
   .minimum { margin: 0; color: var(--accent); font-weight: 600; }
   h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em;
        color: var(--muted); margin: 28px 0 4px; font-weight: 600; }
